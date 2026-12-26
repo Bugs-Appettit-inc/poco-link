@@ -1,0 +1,67 @@
+name: Release Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versao da release (tag)"
+        required: true
+        default: "v0.1.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar Rust estavel
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Testes
+        run: cargo test --release
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Empacotar
+        shell: pwsh
+        run: |
+          $version = "${{ inputs.version }}"
+          if (-not $version) { $version = "${{ github.ref_name }}" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/poco-link.exe dist/
+          Copy-Item README.md dist/
+          Copy-Item LICENSE dist/
+          Compress-Archive -Path dist/* -DestinationPath "poco-link-$version-windows-x64.zip" -Force
+          $hash = (Get-FileHash "poco-link-$version-windows-x64.zip" -Algorithm SHA256).Hash.ToLower()
+          "$hash  poco-link-$version-windows-x64.zip" | Out-File -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+
+      - name: Publicar release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = "${{ inputs.version }}"
+          if (-not $version) { $version = "${{ github.ref_name }}" }
+          $notes = @"
+          poco-link $version - launcher Rust (zero dependencias) que configura o scrcpy pro POCO F3 no Windows.
+
+          - H.264, 60 fps, 12-16 Mbps (GT 610/HD 2500 decodificam em hardware; H.265 nao)
+          - Teclado e mouse UHID (efeito de hub USB, sem root)
+          - Display virtual 1920x1080 sem tarja preta (perfil desktop)
+          - Buffer zero, decode D3D11VA, perfis qualidade/latencia/desktop/jogo
+          - Comandos: doctor / dxva / run
+
+          Uso: baixar scrcpy >= 3.0, copiar poco-link.exe pra pasta dele, POCO no USB com depuracao ligada, rodar: poco-link run desktop
+
+          Limite honesto: prototipo testado no host Linux (testes + selftest); ainda nao testado no Windows/POCO do Mateus. Patches C do fork do scrcpy descritos em docs/FORK-SCRCPY.md, nao compilados. GPL-3.0-or-later.
+          "@
+          gh release create $version "poco-link-$version-windows-x64.zip" SHA256SUMS.txt --title "poco-link $version" --notes $notes --target ${{ github.sha }}
