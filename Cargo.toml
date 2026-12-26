@@ -1,0 +1,11 @@
+[package]
+name = "poco-link"
+version = "0.1.0"
+edition = "2021"
+description = "Launcher Rust (Windows-first) que configura o scrcpy pro POCO F3: bitrate alto, UHID, sem tarja, baixa latencia"
+license = "GPL-3.0-or-later"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
