@@ -39,5 +39,8 @@ do fork do scrcpy descritos, não compilados.
 
 ## Licença
 
+
+Copyright © 2026-2027 Bugs-Appettit-inc e contribuidores.
+
 GPL-3.0-or-later. scrcpy é Apache-2.0 (Genymobile); este projeto não
 inclui código dele, só o invoca.
